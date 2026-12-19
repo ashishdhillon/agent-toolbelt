@@ -272,3 +272,23 @@ class InstallerTests(unittest.TestCase):
                              (ROOT / "skills" / "code-review" / "rule.mdc").read_bytes())
             self.assertEqual([path.name for path in (project / ".cursor" / "rules").iterdir()],
                              ["code-review.mdc"])
+
+    def test_explicit_rule_list_installs_only_selected_rules(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp) / "project"
+            project.mkdir()
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts" / "install.sh"), "cursor", "code-review", "commit-message"],
+                cwd=project, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rules_dir = project / ".cursor" / "rules"
+            self.assertEqual(
+                sorted(path.name for path in rules_dir.iterdir()),
+                ["code-review.mdc", "commit-message.mdc"],
+            )
+            for name in ("code-review", "commit-message"):
+                self.assertEqual(
+                    (rules_dir / f"{name}.mdc").read_bytes(),
+                    (ROOT / "skills" / name / "rule.mdc").read_bytes(),
+                )
